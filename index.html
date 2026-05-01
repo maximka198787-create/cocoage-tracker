@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+<title>Cocoage TM Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gold:#C9A84C;--gold2:#E8C96A;--gold3:#F5E0A0;--gold-dark:#8B6914;--bg:#111010;--bg2:#1A1917;--bg3:#221F1C;--bg4:#2A2520;--bg:#111010;--border-gold:rgba(201,168,76,0.3);--border-gold2:rgba(201,168,76,0.6);--text:#F0E6D0;--text2:#B8A882;--text3:#7A6E5A;--danger:#c06060;}
+body{font-family:'Montserrat',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:440px;margin:0 auto}
+.page{display:none;padding:16px;padding-bottom:74px}.page.active{display:block}
+.gold-line{height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:10px 0}
+.card{background:var(--bg3);border:0.5px solid var(--border-gold);border-radius:8px;padding:14px;margin-bottom:10px}
+.card-gold{background:linear-gradient(135deg,var(--bg3),var(--bg4));border:1px solid var(--border-gold2);border-radius:8px;padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+.card-gold::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold2),transparent)}
+.metric{background:var(--bg4);border:0.5px solid var(--border-gold);border-radius:6px;padding:10px;text-align:center}
+.metric-label{font-size:10px;color:var(--text3);margin-bottom:3px;letter-spacing:0.07em;text-transform:uppercase}
+.metric-value{font-size:15px;font-weight:500;color:var(--gold2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
+.progress-bar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;margin:8px 0;border:0.5px solid var(--border-gold)}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold-dark),var(--gold),var(--gold2));transition:width 0.7s}
+.badge{display:inline-flex;align-items:center;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#1A1510;font-size:10px;padding:2px 8px;border-radius:3px;font-weight:600;letter-spacing:0.04em}
+.badge-coord{background:linear-gradient(135deg,#1a3a5c,#2a6aad)!important;color:#c0d8f0!important}
+.motivate{background:var(--bg4);border-left:2px solid var(--gold);border-radius:4px;padding:10px 13px;font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.6;font-style:italic}
+.f-label{font-size:10px;color:var(--text3);margin-bottom:3px;display:block;letter-spacing:0.06em;text-transform:uppercase}
+.f-input{display:block;width:100%;padding:10px 12px;border:0.5px solid var(--border-gold);border-radius:6px;font-size:14px;background:var(--bg4);color:var(--text);margin-bottom:10px;font-family:'Montserrat',sans-serif;outline:none}
+.f-input:focus{border-color:var(--gold)}.f-input::placeholder{color:var(--text3)}
+textarea.f-input{resize:none}select.f-input option{background:var(--bg3);color:var(--text)}
+.btn-gold{width:100%;padding:12px;background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold2));color:#1A1510;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:0.05em;font-family:'Montserrat',sans-serif;text-transform:uppercase}
+.btn-ghost{padding:8px 14px;background:transparent;border:0.5px solid var(--border-gold2);border-radius:6px;color:var(--gold);font-size:12px;cursor:pointer;font-family:'Montserrat',sans-serif}
+.btn-danger{padding:8px 14px;background:transparent;border:0.5px solid rgba(180,60,60,0.4);border-radius:6px;color:var(--danger);font-size:12px;cursor:pointer;font-family:'Montserrat',sans-serif}
+.btn-sm{padding:5px 10px;border-radius:4px;font-size:11px;cursor:pointer;font-family:'Montserrat',sans-serif;border:0.5px solid var(--border-gold);background:transparent;color:var(--gold)}
+.nav{display:flex;border-top:1px solid var(--border-gold);background:var(--bg2);position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;z-index:100}
+.nav-btn{flex:1;padding:8px 2px 6px;font-size:9px;color:var(--text3);border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:'Montserrat',sans-serif;text-transform:uppercase}
+.nav-btn.active{color:var(--gold)}.nav-icon{font-size:15px;line-height:1}
+.pin-dots{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--border-gold2);background:transparent;transition:all 0.15s}
+.dot.filled{background:var(--gold);border-color:var(--gold);box-shadow:0 0 6px rgba(201,168,76,0.4)}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:230px;margin:0 auto}
+.numpad-btn{padding:13px;font-size:19px;border:0.5px solid var(--border-gold);border-radius:6px;background:var(--bg3);color:var(--text);cursor:pointer;font-family:'Montserrat',sans-serif}
+.numpad-btn:active{background:var(--bg4)}
+.sec-title{font-size:10px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px}
+.err{color:var(--danger);font-size:12px;text-align:center;min-height:16px;margin-top:4px}
+.sale-card{background:var(--bg4);border:0.5px solid var(--border-gold);border-radius:6px;padding:12px;margin-bottom:8px}
+.rank-item{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:0.5px solid var(--border-gold)}
+.rank-item:last-child{border-bottom:none}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#1A1510}
+.user-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--border-gold)}
+.user-row:last-child{border-bottom:none}
+.page-title{font-family:'Playfair Display',serif;font-size:19px;color:var(--gold2);margin-bottom:14px}
+.tab-bar{display:flex;gap:6px;padding:10px 16px 0;overflow-x:auto}
+.tab{padding:6px 12px;border-radius:4px;font-size:11px;cursor:pointer;border:0.5px solid var(--border-gold);background:transparent;color:var(--text3);white-space:nowrap;font-family:'Montserrat',sans-serif}
+.tab.active{background:var(--gold);color:#1A1510;border-color:var(--gold);font-weight:600}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg3);border:1px solid var(--border-gold2);border-radius:10px;padding:18px;width:90%;max-width:380px;max-height:85vh;overflow-y:auto}
+.modal-title{font-family:'Playfair Display',serif;font-size:16px;color:var(--gold2);margin-bottom:14px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- LOGIN -->
+<div id="pg-login" style="max-width:310px;margin:0 auto;padding:36px 16px 20px">
+  <div style="text-align:center;margin-bottom:26px">
+    <div style="font-family:'Playfair Display',serif;font-size:28px;font-weight:700;background:linear-gradient(135deg,#8B6914,#E8C96A,#F5E0A0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:0.1em">COCOAGE</div>
+    <div class="gold-line" style="max-width:180px;margin:5px auto"></div>
+    <div style="font-size:9px;letter-spacing:0.22em;color:var(--text3);text-transform:uppercase">Luxury Club - TM Tracker</div>
+  </div>
+  <select id="login-sel" class="f-input"><option value="">Выберите имя...</option></select>
+  <div style="font-size:10px;color:var(--text3);text-align:center;margin-bottom:8px;letter-spacing:0.07em;text-transform:uppercase">Пин-код</div>
+  <div class="pin-dots">
+    <div class="dot" id="d0"></div><div class="dot" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+    <div class="dot" id="d4" style="display:none"></div><div class="dot" id="d5" style="display:none"></div>
+  </div>
+  <div class="numpad">
+    <button class="numpad-btn" onclick="pp('1')">1</button><button class="numpad-btn" onclick="pp('2')">2</button><button class="numpad-btn" onclick="pp('3')">3</button>
+    <button class="numpad-btn" onclick="pp('4')">4</button><button class="numpad-btn" onclick="pp('5')">5</button><button class="numpad-btn" onclick="pp('6')">6</button>
+    <button class="numpad-btn" onclick="pp('7')">7</button><button class="numpad-btn" onclick="pp('8')">8</button><button class="numpad-btn" onclick="pp('9')">9</button>
+    <button class="numpad-btn" onclick="pp('clr')" style="font-size:11px">X</button>
+    <button class="numpad-btn" onclick="pp('0')">0</button>
+    <button class="numpad-btn" onclick="pp('del')" style="font-size:15px">&lt;</button>
+  </div>
+  <div class="err" id="login-err"></div>
+  <div class="gold-line" style="margin-top:20px"></div>
+  <div style="font-size:9px;color:var(--text3);text-align:center">Семей - Усть-Каменогорск - Петропавловск</div>
+</div>
+
+<!-- TM APP -->
+<div id="pg-tm" style="display:none">
+  <div id="sc-home" class="page active">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div><div style="font-family:'Playfair Display',serif;font-size:17px;color:var(--gold2)" id="tm-hi"></div><div style="font-size:10px;color:var(--text3);margin-top:2px" id="tm-month"></div></div>
+      <div class="badge" id="tm-badge">Ур.1 3%</div>
+    </div>
+    <div class="motivate" id="tm-mot"></div>
+    <div class="grid2">
+      <div class="metric"><div class="metric-label">Продано</div><div class="metric-value" id="m-sold">0</div></div>
+      <div class="metric"><div class="metric-label">Зарплата</div><div class="metric-value" id="m-salary">200 000</div></div>
+    </div>
+    <div class="grid2">
+      <div class="metric"><div class="metric-label">Процент</div><div class="metric-value" id="m-pct">0%</div></div>
+      <div class="metric"><div class="metric-label">До цели</div><div class="metric-value" id="m-togoal">-</div></div>
+    </div>
+    <div class="card-gold">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em"><span>Прогресс к цели</span><span id="m-prog-pct" style="color:var(--gold)">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="m-prog-bar" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:6px"><span>0</span><span id="m-goal-max">-</span></div>
+      <div class="gold-line"></div>
+      <div style="font-size:11px;color:var(--gold);margin-top:7px;text-align:center" id="m-next"></div>
+    </div>
+  </div>
+  <div id="sc-add" class="page">
+    <div class="page-title">Новая продажа</div>
+    <div class="card-gold">
+      <label class="f-label">Дата</label><input type="date" id="s-date" class="f-input"/>
+      <label class="f-label">ФИО клиента</label><input type="text" id="s-fio" class="f-input" placeholder="Иванова Мария Петровна"/>
+      <label class="f-label">Абонемент / процедуры</label><textarea id="s-abon" class="f-input" rows="3" placeholder="Лазерная эпиляция + уходовые процедуры..."></textarea>
+      <label class="f-label">Сумма (тг)</label><input type="number" id="s-sum" class="f-input" placeholder="350000"/>
+      <label class="f-label">Координатор</label><select id="s-coord" class="f-input"></select>
+      <button onclick="addSale()" class="btn-gold">Сохранить продажу</button>
+      <div class="err" id="sale-err"></div>
+    </div>
+  </div>
+  <div id="sc-sales" class="page">
+    <div class="page-title">История продаж</div>
+    <div id="sales-container"><div style="color:var(--text3);font-size:13px;text-align:center;padding:30px 0">Нет продаж</div></div>
+  </div>
+  <div id="sc-rank" class="page">
+    <div class="page-title">Рейтинг</div>
+    <div style="font-size:10px;color:var(--text3);margin-bottom:12px;text-transform:uppercase" id="tm-rank-month"></div>
+    <div class="card"><div id="tm-rank-list" style="color:var(--text3)">Загрузка...</div></div>
+  </div>
+  <div id="sc-settings" class="page">
+    <div class="page-title">Настройки</div>
+    <div class="card">
+      <div class="sec-title">Цель на месяц</div>
+      <select id="tm-goal-sel" class="f-input">
+        <option value="4000000">4 000 000 тг - 3%</option><option value="4100000">4 100 000 тг - 4%</option>
+        <option value="5000000">5 000 000 тг - 5%</option><option value="6000000">6 000 000 тг - 6%</option>
+        <option value="7500000">7 500 000 тг - 7%</option><option value="8500000">8 500 000 тг - 8%</option>
+        <option value="9500000">9 500 000 тг - 9%</option><option value="10500000">10 500 000 тг - 10%</option>
+      </select>
+      <button onclick="saveGoal()" class="btn-ghost" style="width:100%">Сохранить цель</button>
+    </div>
+    <div class="card"><div class="sec-title">Зарплатная сетка</div><div id="salary-grid"></div></div>
+    <div style="margin-top:8px"><button onclick="logout()" class="btn-danger" style="width:100%;padding:11px">Выйти</button></div>
+  </div>
+  <div class="nav" id="tm-nav">
+    <button class="nav-btn active" onclick="showSc('home',this)"><div class="nav-icon">🏠</div><span>Главная</span></button>
+    <button class="nav-btn" onclick="showSc('add',this)"><div class="nav-icon">➕</div><span>Продажа</span></button>
+    <button class="nav-btn" onclick="showSc('sales',this);renderSales()"><div class="nav-icon">📋</div><span>История</span></button>
+    <button class="nav-btn" onclick="showSc('rank',this);loadTmRank()"><div class="nav-icon">🏆</div><span>Рейтинг</span></button>
+    <button class="nav-btn" onclick="showSc('settings',this);buildSalGrid()"><div class="nav-icon">⚙️</div><span>Настройки</span></button>
+  </div>
+</div>
+
+<!-- COORDINATOR -->
+<div id="pg-coord" style="display:none">
+  <div id="cc-dash" class="page active">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div><div style="font-family:'Playfair Display',serif;font-size:17px;color:var(--gold2)" id="cc-hi"></div><div style="font-size:10px;color:var(--text3);margin-top:2px" id="cc-month"></div></div>
+      <div class="badge badge-coord">Координатор</div>
+    </div>
+    <div class="grid3">
+      <div class="metric"><div class="metric-label">Продаж офиса</div><div class="metric-value" id="cc-total-cnt">0</div></div>
+      <div class="metric"><div class="metric-label">Сумма офиса</div><div class="metric-value" id="cc-total-sum">0</div></div>
+      <div class="metric"><div class="metric-label">Мои сделки</div><div class="metric-value" id="cc-my-cnt">0</div></div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em"><span>План офиса 80 000 000 тг</span><span id="cc-office-pct" style="color:var(--gold)">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="cc-office-bar" style="width:0%"></div></div>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px" id="cc-office-left"></div>
+    </div>
+    <div class="card-gold"><div class="sec-title">Мои участия в продажах</div><div id="cc-my-sales"><div style="color:var(--text3);font-size:12px">Нет данных</div></div></div>
+  </div>
+  <div id="cc-tms" class="page"><div class="page-title">Продажи ТМов</div><div id="cc-tms-list"></div></div>
+  <div id="cc-rank" class="page">
+    <div class="page-title">Рейтинг</div>
+    <div style="font-size:10px;color:var(--text3);margin-bottom:12px;text-transform:uppercase" id="cc-rank-month"></div>
+    <div class="card"><div id="cc-rank-list">Загрузка...</div></div>
+  </div>
+  <div class="nav" id="cc-nav">
+    <button class="nav-btn active" onclick="showCcSc('dash',this)"><div class="nav-icon">🏠</div><span>Главная</span></button>
+    <button class="nav-btn" onclick="showCcSc('tms',this);loadCcTms()"><div class="nav-icon">👥</div><span>ТМы</span></button>
+    <button class="nav-btn" onclick="showCcSc('rank',this);loadCcRank()"><div class="nav-icon">🏆</div><span>Рейтинг</span></button>
+    <button class="nav-btn" onclick="logout()"><div class="nav-icon">🚪</div><span>Выйти</span></button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="pg-admin" style="display:none;background:var(--bg);min-height:100vh">
+  <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid var(--border-gold)">
+    <div><div style="font-family:'Playfair Display',serif;font-size:17px;color:var(--gold2)" id="adm-hi">Админ</div><div style="font-size:10px;color:var(--text3)">Cocoage Luxury Club</div></div>
+    <button onclick="logout()" class="btn-danger">Выйти</button>
+  </div>
+  <div class="tab-bar" style="margin-bottom:4px">
+    <button class="tab active" onclick="showAdmTab('overview',this)">Обзор</button>
+    <button class="tab" onclick="showAdmTab('sales',this)">Продажи</button>
+    <button class="tab" onclick="showAdmTab('rank',this)">Рейтинг</button>
+    <button class="tab" onclick="showAdmTab('users',this)">Сотрудники</button>
+  </div>
+  <div id="adm-overview" style="padding:10px 16px 20px">
+    <div class="grid2" style="margin-bottom:8px">
+      <div class="metric"><div class="metric-label">Продаж офиса</div><div class="metric-value" id="adm-cnt">0</div></div>
+      <div class="metric"><div class="metric-label">Сумма офиса</div><div class="metric-value" id="adm-sum">0</div></div>
+    </div>
+    <div class="card"><div class="sec-title">Результаты ТМов</div><div id="adm-tm-overview"></div></div>
+    <div class="card"><div class="sec-title">Участие координаторов</div><div id="adm-coord-overview"></div></div>
+  </div>
+  <div id="adm-sales" style="display:none;padding:10px 16px 20px">
+    <select id="adm-filter-user" class="f-input" style="margin-bottom:10px" onchange="renderAdmSales()"><option value="">Все ТМы</option></select>
+    <div id="adm-sales-list"></div>
+  </div>
+  <div id="adm-rank" style="display:none;padding:10px 16px 20px">
+    <div style="font-size:10px;color:var(--text3);margin-bottom:10px;text-transform:uppercase" id="adm-rank-month"></div>
+    <div class="card"><div id="adm-rank-list"></div></div>
+  </div>
+  <div id="adm-users" style="display:none;padding:10px 16px 20px">
+    <div class="card-gold">
+      <div class="sec-title">Добавить сотрудника</div>
+      <label class="f-label">Имя</label><input type="text" id="new-name" class="f-input" placeholder="Имя сотрудника"/>
+      <label class="f-label">Роль</label>
+      <select id="new-role" class="f-input" onchange="onRoleChange()">
+        <option value="tm">ТМ (Торговый менеджер)</option>
+        <option value="coordinator">Координатор</option>
+        <option value="rop">Руководитель отдела продаж</option>
+        <option value="admin">Администратор</option>
+      </select>
+      <div id="new-goal-wrap">
+        <label class="f-label">Цель на месяц</label>
+        <select id="new-goal" class="f-input">
+          <option value="4000000">4 000 000 - 3%</option><option value="4100000">4 100 000 - 4%</option>
+          <option value="5000000">5 000 000 - 5%</option><option value="6000000">6 000 000 - 6%</option>
+          <option value="7500000">7 500 000 - 7%</option><option value="8500000">8 500 000 - 8%</option>
+          <option value="9500000">9 500 000 - 9%</option><option value="10500000">10 500 000 - 10%</option>
+        </select>
+      </div>
+      <label class="f-label">Пин-код (4 цифры для ТМ/Админа, 6 для Координатора)</label>
+      <input type="number" id="new-pin" class="f-input" placeholder="4 или 6 цифр"/>
+      <button onclick="addUser()" class="btn-gold">Добавить</button>
+      <div class="err" id="adm-err"></div>
+    </div>
+    <div class="card"><div class="sec-title">Все сотрудники</div><div id="users-list"></div></div>
+  </div>
+</div>
+
+
+<!-- ROP PANEL -->
+<div id="pg-rop" style="display:none;background:var(--bg);min-height:100vh">
+  <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid var(--border-gold)">
+    <div>
+      <div style="font-family:'Playfair Display',serif;font-size:17px;color:var(--gold2)" id="rop-hi">Руководитель</div>
+      <div style="font-size:10px;color:var(--text3)" id="rop-month"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="background:linear-gradient(135deg,#2a1a4a,#6a2aad);color:#d0b0f0;font-size:10px;padding:2px 8px;border-radius:3px;font-weight:600;letter-spacing:0.04em">РОП</div>
+      <button onclick="logout()" class="btn-danger" style="padding:5px 10px">Выйти</button>
+    </div>
+  </div>
+
+  <!-- BIG OFFICE GOAL BLOCK -->
+  <div style="padding:16px 16px 0">
+    <div class="card-gold" style="text-align:center;padding:20px 16px">
+      <div style="font-size:11px;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px">Продажи офиса — план 80 000 000 тг</div>
+      <div style="font-family:'Playfair Display',serif;font-size:32px;font-weight:700;background:linear-gradient(135deg,var(--gold-dark),var(--gold2),var(--gold3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px" id="rop-office-sum">0 тг</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:12px">из 80 000 000 тг &nbsp;·&nbsp; <span id="rop-office-pct" style="color:var(--gold);font-weight:600">0%</span></div>
+      <div class="progress-bar" style="height:10px"><div class="progress-fill" id="rop-office-bar" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:6px">
+        <span>0</span><span id="rop-office-left" style="color:var(--gold)"></span><span>80 000 000</span>
+      </div>
+    </div>
+    <div class="grid3" style="margin-bottom:0">
+      <div class="metric"><div class="metric-label">Всего сделок</div><div class="metric-value" id="rop-cnt">0</div></div>
+      <div class="metric"><div class="metric-label">ТМов активных</div><div class="metric-value" id="rop-active-tm">0</div></div>
+      <div class="metric"><div class="metric-label">Средний чек</div><div class="metric-value" id="rop-avg">0</div></div>
+    </div>
+  </div>
+
+  <div class="tab-bar" style="margin:8px 0 0">
+    <button class="tab active" onclick="showRopTab('tms',this)">ТМы</button>
+    <button class="tab" onclick="showRopTab('coords',this)">Координаторы</button>
+    <button class="tab" onclick="showRopTab('sales',this)">Продажи</button>
+    <button class="tab" onclick="showRopTab('rank',this)">Рейтинг</button>
+  </div>
+
+  <div id="rop-tms" style="padding:10px 16px 20px">
+    <div id="rop-tms-list"></div>
+  </div>
+  <div id="rop-coords" style="display:none;padding:10px 16px 20px">
+    <div id="rop-coords-list"></div>
+  </div>
+  <div id="rop-sales" style="display:none;padding:10px 16px 20px">
+    <select id="rop-filter-user" class="f-input" style="margin-bottom:10px" onchange="renderRopSales()"><option value="">Все ТМы</option></select>
+    <div id="rop-sales-list"></div>
+  </div>
+  <div id="rop-rank" style="display:none;padding:10px 16px 20px">
+    <div class="card"><div id="rop-rank-list"></div></div>
+  </div>
+</div>
+
+<!-- EDIT USER MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">Редактировать сотрудника</div>
+    <input type="hidden" id="edit-idx"/>
+    <label class="f-label">Имя</label><input type="text" id="edit-name" class="f-input"/>
+    <label class="f-label">Роль</label>
+    <select id="edit-role" class="f-input" onchange="onEditRoleChange()">
+      <option value="tm">ТМ</option><option value="coordinator">Координатор</option><option value="rop">Руководитель</option><option value="admin">Администратор</option>
+    </select>
+    <div id="edit-goal-wrap">
+      <label class="f-label">Цель на месяц</label>
+      <select id="edit-goal" class="f-input">
+        <option value="4000000">4 000 000 - 3%</option><option value="4100000">4 100 000 - 4%</option>
+        <option value="5000000">5 000 000 - 5%</option><option value="6000000">6 000 000 - 6%</option>
+        <option value="7500000">7 500 000 - 7%</option><option value="8500000">8 500 000 - 8%</option>
+        <option value="9500000">9 500 000 - 9%</option><option value="10500000">10 500 000 - 10%</option>
+      </select>
+    </div>
+    <label class="f-label">Новый пин (пусто - не менять)</label>
+    <input type="number" id="edit-pin" class="f-input" placeholder="Новый пин"/>
+    <div class="err" id="edit-err"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button onclick="saveEdit()" class="btn-gold" style="flex:1">Сохранить</button>
+      <button onclick="closeModal()" class="btn-ghost">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT SALE MODAL -->
+<div class="modal-overlay" id="sale-modal">
+  <div class="modal">
+    <div class="modal-title">Редактировать продажу</div>
+    <input type="hidden" id="sm-uid"/><input type="hidden" id="sm-sid"/>
+    <label class="f-label">Дата</label><input type="date" id="sm-date" class="f-input"/>
+    <label class="f-label">ФИО клиента</label><input type="text" id="sm-fio" class="f-input"/>
+    <label class="f-label">Абонемент</label><textarea id="sm-abon" class="f-input" rows="2"></textarea>
+    <label class="f-label">Сумма (тг)</label><input type="number" id="sm-sum" class="f-input"/>
+    <label class="f-label">Координатор</label><select id="sm-coord" class="f-input"></select>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button onclick="saveSaleEdit()" class="btn-gold" style="flex:1">Сохранить</button>
+      <button onclick="closeSaleModal()" class="btn-ghost">Отмена</button>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+var LEVELS=[{min:0,pct:3},{min:4000001,pct:4},{min:4100001,pct:5},{min:5000001,pct:6},{min:6000001,pct:7},{min:7500001,pct:8},{min:8500001,pct:9},{min:9500001,pct:10}];
+var LEVEL_LABELS=['до 4 000 000','до 4 100 000','до 5 000 000','до 6 000 000','до 7 500 000','до 8 500 000','до 9 500 000','от 9 500 001'];
+var BASE=200000;
+var MONTHS=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+var MOTS=['Каждая продажа приближает тебя к новому уровню. Ты справляешься.','Клиент чувствует твою уверенность — продолжай в том же духе.','Сегодня хороший день для рекорда. Верь в себя.','Ты уже сделала больше, чем думаешь. Ещё немного.','Каждое да клиента — это твоя личная победа.','Настрой скрипт, почувствуй клиента, закрой сделку.','Ты помогаешь людям становиться красивее — это важная работа.'];
+var CU=null,pin='';
+
+function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function fmt(n){return new Intl.NumberFormat('ru-KZ').format(Math.round(n))+' тг';}
+function mkey(){var d=new Date();return d.getFullYear()+'_'+d.getMonth();}
+function li(s){for(var i=LEVELS.length-1;i>=0;i--)if(s>=LEVELS[i].min)return i;return 0;}
+function sal(s){return BASE+s*(LEVELS[li(s)].pct/100);}
+function getUsers(){return lsGet('coco_users')||[];}
+function saveUsers(u){lsSet('coco_users',u);}
+function getCoords(){return getUsers().filter(function(u){return u.role==='coordinator';});}
+function getTMs(){return getUsers().filter(function(u){return u.role==='tm';});}
+function getUserSales(n){return lsGet('coco_sales_'+n+'_'+mkey())||[];}
+function putUserSales(n,s){lsSet('coco_sales_'+n+'_'+mkey(),s);}
+function getAllSales(){var tms=getTMs(),all=[];tms.forEach(function(tm){getUserSales(tm.name).forEach(function(s){var x={};Object.keys(s).forEach(function(k){x[k]=s[k];});x.tmName=tm.name;all.push(x);});});return all;}
+
+function pinLen(){var sel=document.getElementById('login-sel').value;if(!sel||sel==='__admin__')return 4;var u=getUsers().find(function(u){return u.name===sel;});if(!u)return 4;return (u.role==='coordinator'||u.role==='rop')?6:4;}
+function updateDots(){var len=pinLen();document.getElementById('d4').style.display=len>4?'':'none';document.getElementById('d5').style.display=len>4?'':'none';for(var i=0;i<6;i++){var d=document.getElementById('d'+i);if(d)d.classList.toggle('filled',i<pin.length);}}
+function pp(v){if(v==='clr'){pin='';updateDots();document.getElementById('login-err').textContent='';return;}if(v==='del'){pin=pin.slice(0,-1);updateDots();return;}if(pin.length>=pinLen())return;pin+=v;updateDots();if(pin.length===pinLen())setTimeout(tryLogin,200);}
+document.getElementById('login-sel').addEventListener('change',function(){pin='';updateDots();document.getElementById('login-err').textContent='';});
+
+function tryLogin(){
+  var name=document.getElementById('login-sel').value;
+  if(!name){document.getElementById('login-err').textContent='Выберите имя';pin='';updateDots();return;}
+  if(name==='__admin__'){if(pin==='7662'){CU={role:'admin',name:'Максим'};showAdminPanel();}else{document.getElementById('login-err').textContent='Неверный пин';pin='';updateDots();}return;}
+  var users=getUsers();var u=users.find(function(u){return u.name===name;});
+  if(!u||pin!==u.pin){document.getElementById('login-err').textContent='Неверный пин-код';pin='';updateDots();return;}
+  CU={};Object.keys(u).forEach(function(k){CU[k]=u[k];});
+  if(u.role==='admin')showAdminPanel();else if(u.role==='coordinator')showCoordPanel();else if(u.role==='rop')showRopPanel();else showTmApp();
+}
+function fillLoginSel(){var sel=document.getElementById('login-sel');sel.innerHTML='<option value="">Выберите имя...</option>';var roleMap={tm:'ТМ',coordinator:'Координатор',admin:'Админ',rop:'Руководитель'};getUsers().forEach(function(u){var o=document.createElement('option');o.value=u.name;o.textContent=u.name+' ('+(roleMap[u.role]||u.role)+')';sel.appendChild(o);});var a=document.createElement('option');a.value='__admin__';a.textContent='Максим (Администратор)';sel.appendChild(a);}
+function logout(){CU=null;pin='';['pg-login','pg-tm','pg-coord','pg-admin'].forEach(function(id){document.getElementById(id).style.display='none';});document.getElementById('pg-login').style.display='block';document.getElementById('login-err').textContent='';updateDots();fillLoginSel();}
+function hidePgs(){['pg-login','pg-tm','pg-coord','pg-admin'].forEach(function(id){document.getElementById(id).style.display='none';});}
+
+function showTmApp(){hidePgs();document.getElementById('pg-tm').style.display='block';document.querySelectorAll('#pg-tm .page').forEach(function(p){p.classList.remove('active');});document.getElementById('sc-home').classList.add('active');document.querySelectorAll('#tm-nav .nav-btn').forEach(function(b,i){b.classList.toggle('active',i===0);});var d=new Date();document.getElementById('tm-hi').textContent='Добро пожаловать, '+CU.name;document.getElementById('tm-month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();document.getElementById('tm-rank-month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();document.getElementById('tm-goal-sel').value=CU.goal||'4000000';document.getElementById('tm-mot').textContent=MOTS[d.getDate()%MOTS.length];document.getElementById('s-date').value=d.toISOString().split('T')[0];fillCoordSel('s-coord');updateHome();}
+function showSc(name,btn){document.querySelectorAll('#pg-tm .page').forEach(function(p){p.classList.remove('active');});document.getElementById('sc-'+name).classList.add('active');document.querySelectorAll('#tm-nav .nav-btn').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');}
+function fillCoordSel(id){var sel=document.getElementById(id);if(!sel)return;var cur=sel.value;sel.innerHTML='<option value="">Без координатора</option>';getCoords().forEach(function(c){var o=document.createElement('option');o.value=c.name;o.textContent=c.name;sel.appendChild(o);});if(cur)sel.value=cur;}
+
+function updateHome(){var sales=getUserSales(CU.name);var total=sales.reduce(function(a,s){return a+s.amount;},0);var goal=parseInt(CU.goal||'4000000');var idx=li(total),pct=LEVELS[idx].pct;var prog=Math.min(100,Math.round(total/goal*100));var toGoal=Math.max(0,goal-total);document.getElementById('m-sold').textContent=fmt(total);document.getElementById('m-salary').textContent=fmt(sal(total));document.getElementById('m-pct').textContent=pct+'%';document.getElementById('m-togoal').textContent=toGoal>0?fmt(toGoal):'Цель!';document.getElementById('m-prog-pct').textContent=prog+'%';document.getElementById('m-prog-bar').style.width=prog+'%';document.getElementById('m-goal-max').textContent=fmt(goal);document.getElementById('tm-badge').textContent='Ур.'+(idx+1)+' '+pct+'%';var hint='';if(idx<LEVELS.length-1){var diff=LEVELS[idx+1].min-total;if(diff>0)hint='До уровня '+(idx+2)+' (+'+ LEVELS[idx+1].pct+'%) осталось '+fmt(diff);}else hint='Максимальный уровень 10%. Блестящий результат!';document.getElementById('m-next').textContent=hint;}
+
+function addSale(){var date=document.getElementById('s-date').value;var fio=document.getElementById('s-fio').value.trim();var abon=document.getElementById('s-abon').value.trim();var sum=parseFloat(document.getElementById('s-sum').value);var coord=document.getElementById('s-coord').value;var err=document.getElementById('sale-err');if(!date){err.textContent='Укажите дату';return;}if(!fio){err.textContent='Введите ФИО клиента';return;}if(!abon){err.textContent='Опишите абонемент';return;}if(!sum||sum<=0){err.textContent='Введите сумму';return;}err.textContent='';var sales=getUserSales(CU.name);sales.push({id:Date.now(),date:date,fio:fio,abon:abon,amount:sum,coord:coord||''});putUserSales(CU.name,sales);document.getElementById('s-fio').value='';document.getElementById('s-abon').value='';document.getElementById('s-sum').value='';document.getElementById('s-coord').value='';updateHome();alert('Продажа сохранена!');}
+
+function renderSales(){var sales=getUserSales(CU.name);var el=document.getElementById('sales-container');if(!sales.length){el.innerHTML='<div style="color:var(--text3);font-size:13px;text-align:center;padding:30px 0">Нет продаж</div>';return;}el.innerHTML=sales.slice().reverse().map(function(s){return '<div class="sale-card"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1"><div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:2px">'+s.fio+'</div><div style="font-size:10px;color:var(--text3);margin-bottom:6px">'+s.date+(s.coord?' - '+s.coord:'')+'</div><div style="font-size:12px;color:var(--text2);margin-bottom:6px;line-height:1.5;font-style:italic">'+s.abon+'</div><div class="gold-line" style="margin:5px 0"></div><div style="font-size:15px;font-weight:600;color:var(--gold2)">'+fmt(s.amount)+'</div></div><button onclick="delSale('+s.id+')" style="background:none;border:none;color:#804040;font-size:20px;cursor:pointer;padding:0 0 0 8px">x</button></div></div>';}).join('');}
+function delSale(id){if(!confirm('Удалить?'))return;putUserSales(CU.name,getUserSales(CU.name).filter(function(s){return s.id!==id;}));updateHome();renderSales();}
+function saveGoal(){CU.goal=document.getElementById('tm-goal-sel').value;var users=getUsers();var i=users.findIndex(function(u){return u.name===CU.name;});if(i>=0){users[i].goal=CU.goal;saveUsers(users);}alert('Цель сохранена!');updateHome();}
+function buildSalGrid(){document.getElementById('salary-grid').innerHTML=LEVELS.map(function(l,i){return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--border-gold)"><span style="font-size:11px;color:var(--text3)">'+LEVEL_LABELS[i]+' тг</span><span style="font-size:12px;font-weight:600;color:var(--gold)">'+l.pct+'%</span></div>';}).join('');}
+function loadTmRank(){var tms=getTMs();var entries=tms.map(function(tm){return{name:tm.name,total:getUserSales(tm.name).reduce(function(a,s){return a+s.amount;},0)};});entries.sort(function(a,b){return b.total-a.total;});var clrs=['#FAC775','#B4B2A9','#C0DD97','#9FE1CB','#B5D4F4','#F4C0D1'];var el=document.getElementById('tm-rank-list');el.innerHTML=entries.length?entries.map(function(e,i){var isMe=e.name===CU.name;var medal=i===0?'gold':i===1?'silver':i===2?'bronze':'';var mtext=i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);var init=e.name.split(' ').map(function(w){return w[0];}).join('').toUpperCase().slice(0,2);return '<div class="rank-item" style="'+(isMe?'background:rgba(201,168,76,0.08);border-radius:6px;padding:8px;margin:-2px':'')+'"><div style="font-size:15px;width:24px;text-align:center">'+mtext+'</div><div class="avatar" style="background:'+clrs[i%clrs.length]+';color:#333">'+init+'</div><div style="flex:1"><div style="font-size:13px;font-weight:'+(isMe?600:400)+';color:'+(isMe?'var(--gold2)':'var(--text)')+'">'+e.name+(isMe?' (вы)':'')+'</div><div style="font-size:10px;color:var(--text3)">'+fmt(e.total)+' - '+LEVELS[li(e.total)].pct+'%</div></div></div>';}).join(''):'<div style="color:var(--text3);font-size:12px">Нет данных</div>';}
+
+function showCoordPanel(){hidePgs();document.getElementById('pg-coord').style.display='block';document.querySelectorAll('#pg-coord .page').forEach(function(p){p.classList.remove('active');});document.getElementById('cc-dash').classList.add('active');document.querySelectorAll('#cc-nav .nav-btn').forEach(function(b,i){b.classList.toggle('active',i===0);});var d=new Date();document.getElementById('cc-hi').textContent='Добро пожаловать, '+CU.name;document.getElementById('cc-month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();document.getElementById('cc-rank-month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();loadCcDash();}
+function showCcSc(name,btn){document.querySelectorAll('#pg-coord .page').forEach(function(p){p.classList.remove('active');});document.getElementById('cc-'+name).classList.add('active');document.querySelectorAll('#cc-nav .nav-btn').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');}
+function loadCcDash(){var all=getAllSales();var mySales=all.filter(function(s){return s.coord===CU.name;});document.getElementById('cc-total-cnt').textContent=all.length;
+  var offTotal=all.reduce(function(a,s){return a+s.amount;},0);
+  document.getElementById('cc-total-sum').textContent=fmt(offTotal);
+  document.getElementById('cc-my-cnt').textContent=mySales.length;
+  var offPct=Math.min(100,Math.round(offTotal/80000000*100));
+  var offLeft=Math.max(0,80000000-offTotal);
+  var offBarEl=document.getElementById('cc-office-bar');
+  var offPctEl=document.getElementById('cc-office-pct');
+  var offLeftEl=document.getElementById('cc-office-left');
+  if(offBarEl)offBarEl.style.width=offPct+'%';
+  if(offPctEl)offPctEl.textContent=offPct+'%';
+  if(offLeftEl)offLeftEl.textContent=offLeft>0?'Осталось: '+fmt(offLeft):'ПЛАН ВЫПОЛНЕН!';var el=document.getElementById('cc-my-sales');if(!mySales.length){el.innerHTML='<div style="color:var(--text3);font-size:12px">Нет участий в продажах</div>';return;}el.innerHTML=mySales.slice().reverse().map(function(s){return '<div style="padding:8px 0;border-bottom:0.5px solid var(--border-gold)"><div style="display:flex;justify-content:space-between"><div style="font-size:13px;color:var(--text)">'+s.fio+'</div><div style="font-size:13px;font-weight:600;color:var(--gold2)">'+fmt(s.amount)+'</div></div><div style="font-size:10px;color:var(--text3);margin-top:2px">'+s.date+' - ТМ: '+s.tmName+'</div></div>';}).join('');}
+function loadCcTms(){var tms=getTMs();var el=document.getElementById('cc-tms-list');if(!tms.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;padding:20px 0;text-align:center">Нет ТМов</div>';return;}var myName=CU.name;el.innerHTML=tms.map(function(tm){var sales=getUserSales(tm.name);var total=sales.reduce(function(a,s){return a+s.amount;},0);var mySales=sales.filter(function(s){return s.coord===myName;});var myTotal=mySales.reduce(function(a,s){return a+s.amount;},0);return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:14px;font-weight:500;color:var(--text)">'+tm.name+'</div><div style="font-size:12px;color:var(--gold)">'+fmt(total)+'</div></div><div style="font-size:11px;color:var(--text3)">Всего продаж: '+sales.length+' - Моих: '+mySales.length+' ('+fmt(myTotal)+')</div></div>';}).join('');}
+function loadCcRank(){var tms=getTMs();var entries=tms.map(function(tm){return{name:tm.name,total:getUserSales(tm.name).reduce(function(a,s){return a+s.amount;},0)};});entries.sort(function(a,b){return b.total-a.total;});var clrs=['#FAC775','#B4B2A9','#C0DD97','#9FE1CB','#B5D4F4','#F4C0D1'];document.getElementById('cc-rank-list').innerHTML=entries.map(function(e,i){var medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);var init=e.name.split(' ').map(function(w){return w[0];}).join('').toUpperCase().slice(0,2);return '<div class="rank-item"><div style="font-size:15px;width:24px;text-align:center">'+medal+'</div><div class="avatar" style="background:'+clrs[i%clrs.length]+';color:#333">'+init+'</div><div style="flex:1"><div style="font-size:13px;color:var(--text)">'+e.name+'</div><div style="font-size:10px;color:var(--text3)">'+fmt(e.total)+' - '+LEVELS[li(e.total)].pct+'%</div></div></div>';}).join('');}
+
+function showAdminPanel(){hidePgs();document.getElementById('pg-admin').style.display='block';document.getElementById('adm-hi').textContent='Привет, '+CU.name;var d=new Date();document.getElementById('adm-rank-month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();showAdmTab('overview',document.querySelector('#pg-admin .tab'));}
+function showAdmTab(name,btn){['overview','sales','rank','users'].forEach(function(t){document.getElementById('adm-'+t).style.display=t===name?'block':'none';});document.querySelectorAll('#pg-admin .tab').forEach(function(b){b.classList.remove('active');});if(btn)btn.classList.add('active');if(name==='overview')loadAdmOverview();if(name==='sales'){fillAdmFilterUser();renderAdmSales();}if(name==='rank')loadAdmRank();if(name==='users')renderUsersList();}
+function loadAdmOverview(){var all=getAllSales();document.getElementById('adm-cnt').textContent=all.length;document.getElementById('adm-sum').textContent=fmt(all.reduce(function(a,s){return a+s.amount;},0));var tms=getTMs();document.getElementById('adm-tm-overview').innerHTML=tms.length?tms.map(function(tm){var sales=getUserSales(tm.name);var total=sales.reduce(function(a,s){return a+s.amount;},0);var idx=li(total);return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border-gold)"><div><div style="font-size:13px;color:var(--text)">'+tm.name+'</div><div style="font-size:10px;color:var(--text3)">'+sales.length+' продаж - '+LEVELS[idx].pct+'% - ЗП: '+fmt(sal(total))+'</div></div><div style="font-size:13px;font-weight:600;color:var(--gold)">'+fmt(total)+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:12px">Нет ТМов</div>';var coords=getCoords();document.getElementById('adm-coord-overview').innerHTML=coords.length?coords.map(function(c){var mySales=all.filter(function(s){return s.coord===c.name;});return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border-gold)"><div><div style="font-size:13px;color:var(--text)">'+c.name+'</div><div style="font-size:10px;color:var(--text3)">'+mySales.length+' сделок</div></div><div style="font-size:13px;font-weight:600;color:var(--gold)">'+fmt(mySales.reduce(function(a,s){return a+s.amount;},0))+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:12px">Нет координаторов</div>';}
+function fillAdmFilterUser(){var sel=document.getElementById('adm-filter-user');if(!sel)return;var cur=sel.value;sel.innerHTML='<option value="">Все ТМы</option>';getTMs().forEach(function(u){var o=document.createElement('option');o.value=u.name;o.textContent=u.name;sel.appendChild(o);});if(cur)sel.value=cur;}
+function renderAdmSales(){var filter=document.getElementById('adm-filter-user').value;var all=getAllSales();if(filter)all=all.filter(function(s){return s.tmName===filter;});all.sort(function(a,b){return b.id-a.id;});var el=document.getElementById('adm-sales-list');if(!all.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0">Нет продаж</div>';return;}el.innerHTML=all.map(function(s){return '<div class="sale-card"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">'+s.fio+'</div><div style="font-size:10px;color:var(--text3);margin:2px 0">'+s.date+' - ТМ: '+s.tmName+(s.coord?' - '+s.coord:'')+'</div><div style="font-size:11px;color:var(--text2);font-style:italic;margin-bottom:5px">'+s.abon+'</div><div class="gold-line" style="margin:4px 0"></div><div style="font-size:14px;font-weight:600;color:var(--gold2)">'+fmt(s.amount)+'</div></div><div style="display:flex;flex-direction:column;gap:5px;padding-left:8px"><button onclick="openSaleEdit(\''+s.tmName+'\','+s.id+')" class="btn-sm">edit</button><button onclick="admDelSale(\''+s.tmName+'\','+s.id+')" style="background:none;border:none;color:#804040;font-size:18px;cursor:pointer">x</button></div></div></div>';}).join('');}
+function admDelSale(tmName,id){if(!confirm('Удалить продажу?'))return;putUserSales(tmName,getUserSales(tmName).filter(function(s){return s.id!==id;}));renderAdmSales();loadAdmOverview();}
+function loadAdmRank(){var tms=getTMs();var entries=tms.map(function(tm){return{name:tm.name,total:getUserSales(tm.name).reduce(function(a,s){return a+s.amount;},0)};});entries.sort(function(a,b){return b.total-a.total;});var clrs=['#FAC775','#B4B2A9','#C0DD97','#9FE1CB','#B5D4F4','#F4C0D1'];document.getElementById('adm-rank-list').innerHTML=entries.length?entries.map(function(e,i){var medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);var init=e.name.split(' ').map(function(w){return w[0];}).join('').toUpperCase().slice(0,2);return '<div class="rank-item"><div style="font-size:15px;width:24px;text-align:center">'+medal+'</div><div class="avatar" style="background:'+clrs[i%clrs.length]+';color:#333">'+init+'</div><div style="flex:1"><div style="font-size:13px;color:var(--text)">'+e.name+'</div><div style="font-size:10px;color:var(--text3)">'+fmt(e.total)+' - '+LEVELS[li(e.total)].pct+'%</div></div><div style="font-size:12px;font-weight:600;color:var(--gold)">'+fmt(sal(e.total))+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:12px">Нет данных</div>';}
+function renderUsersList(){var users=getUsers();var roleLabel={tm:'ТМ',coordinator:'Координатор',admin:'Администратор',rop:'Руководитель отдела продаж'};var el=document.getElementById('users-list');el.innerHTML=users.length?users.map(function(u,i){return '<div class="user-row"><div><div style="font-size:13px;color:var(--text)">'+u.name+'</div><div style="font-size:10px;color:var(--text3)">'+(roleLabel[u.role]||u.role)+' - Пин: '+u.pin+(u.role==='tm'?' - Цель: '+fmt(parseInt(u.goal||'4000000')):'')+'</div></div><div style="display:flex;gap:6px"><button onclick="openEditModal('+i+')" class="btn-sm">edit</button><button onclick="removeUser('+i+')" class="btn-danger" style="padding:5px 8px">x</button></div></div>';}).join(''):'<div style="color:var(--text3);font-size:12px">Нет сотрудников</div>';}
+function onRoleChange(){document.getElementById('new-goal-wrap').style.display=document.getElementById('new-role').value==='tm'?'block':'none';}
+function addUser(){var name=document.getElementById('new-name').value.trim();var role=document.getElementById('new-role').value;var goal=document.getElementById('new-goal').value;var p=document.getElementById('new-pin').value.trim();var err=document.getElementById('adm-err');if(!name){err.textContent='Введите имя';return;}if(!p||isNaN(p)||(p.length!==4&&p.length!==6)){err.textContent='Пин - 4 или 6 цифр';return;}var users=getUsers();if(users.find(function(u){return u.name===name;})){err.textContent='Такое имя уже есть';return;}var nu={name:name,role:role,pin:p};if(role==='tm')nu.goal=goal;users.push(nu);saveUsers(users);err.textContent='';document.getElementById('new-name').value='';document.getElementById('new-pin').value='';renderUsersList();fillLoginSel();fillAdmFilterUser();loadAdmOverview();}
+function removeUser(i){var users=getUsers();if(!confirm('Удалить '+users[i].name+'?'))return;users.splice(i,1);saveUsers(users);renderUsersList();fillLoginSel();fillAdmFilterUser();loadAdmOverview();}
+function openEditModal(i){var users=getUsers();var u=users[i];document.getElementById('edit-idx').value=i;document.getElementById('edit-name').value=u.name;document.getElementById('edit-role').value=u.role;document.getElementById('edit-goal').value=u.goal||'4000000';document.getElementById('edit-pin').value='';document.getElementById('edit-err').textContent='';document.getElementById('edit-goal-wrap').style.display=u.role==='tm'?'block':'none';document.getElementById('edit-modal').classList.add('open');}
+function onEditRoleChange(){document.getElementById('edit-goal-wrap').style.display=document.getElementById('edit-role').value==='tm'?'block':'none';}
+function closeModal(){document.getElementById('edit-modal').classList.remove('open');}
+function saveEdit(){var i=parseInt(document.getElementById('edit-idx').value);var name=document.getElementById('edit-name').value.trim();var role=document.getElementById('edit-role').value;var goal=document.getElementById('edit-goal').value;var np=document.getElementById('edit-pin').value.trim();var err=document.getElementById('edit-err');if(!name){err.textContent='Введите имя';return;}if(np&&(isNaN(np)||np.length<4||np.length>6)){err.textContent='Пин - 4 или 6 цифр';return;}var users=getUsers();users[i].name=name;users[i].role=role;if(role==='tm')users[i].goal=goal;if(np)users[i].pin=np;saveUsers(users);closeModal();renderUsersList();fillLoginSel();fillAdmFilterUser();loadAdmOverview();}
+function openSaleEdit(tmName,id){var sales=getUserSales(tmName);var s=sales.find(function(x){return x.id===id;});if(!s)return;document.getElementById('sm-uid').value=tmName;document.getElementById('sm-sid').value=id;document.getElementById('sm-date').value=s.date;document.getElementById('sm-fio').value=s.fio;document.getElementById('sm-abon').value=s.abon;document.getElementById('sm-sum').value=s.amount;fillCoordSel('sm-coord');document.getElementById('sm-coord').value=s.coord||'';document.getElementById('sale-modal').classList.add('open');}
+function closeSaleModal(){document.getElementById('sale-modal').classList.remove('open');}
+function saveSaleEdit(){var tmName=document.getElementById('sm-uid').value;var id=parseInt(document.getElementById('sm-sid').value);var sales=getUserSales(tmName);var i=sales.findIndex(function(s){return s.id===id;});if(i<0)return;sales[i].date=document.getElementById('sm-date').value;sales[i].fio=document.getElementById('sm-fio').value.trim();sales[i].abon=document.getElementById('sm-abon').value.trim();sales[i].amount=parseFloat(document.getElementById('sm-sum').value);sales[i].coord=document.getElementById('sm-coord').value;putUserSales(tmName,sales);closeSaleModal();renderAdmSales();loadAdmOverview();}
+
+var OFFICE_GOAL=80000000;
+function getRops(){return getUsers().filter(function(u){return u.role==='rop';});}
+
+function showRopPanel(){
+  hidePgs();document.getElementById('pg-rop').style.display='block';
+  var d=new Date();
+  document.getElementById('rop-hi').textContent='Добро пожаловать, '+CU.name;
+  document.getElementById('rop-month').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();
+  showRopTab('tms',document.querySelector('#pg-rop .tab'));
+  loadRopOffice();
+}
+function showRopTab(name,btn){
+  ['tms','coords','sales','rank'].forEach(function(t){document.getElementById('rop-'+t).style.display=t===name?'block':'none';});
+  document.querySelectorAll('#pg-rop .tab').forEach(function(b){b.classList.remove('active');});
+  if(btn)btn.classList.add('active');
+  if(name==='tms')loadRopTms();
+  if(name==='coords')loadRopCoords();
+  if(name==='sales'){fillRopFilterUser();renderRopSales();}
+  if(name==='rank')loadRopRank();
+}
+function loadRopOffice(){
+  var all=getAllSales();
+  var total=all.reduce(function(a,s){return a+s.amount;},0);
+  var pct=Math.min(100,Math.round(total/OFFICE_GOAL*100));
+  var left=Math.max(0,OFFICE_GOAL-total);
+  var tms=getTMs();
+  var activeTms=tms.filter(function(tm){return getUserSales(tm.name).length>0;}).length;
+  var avg=all.length>0?Math.round(total/all.length):0;
+  document.getElementById('rop-office-sum').textContent=fmt(total);
+  document.getElementById('rop-office-pct').textContent=pct+'%';
+  document.getElementById('rop-office-bar').style.width=pct+'%';
+  document.getElementById('rop-office-left').textContent=left>0?('осталось '+fmt(left)):'ПЛАН ВЫПОЛНЕН!';
+  document.getElementById('rop-cnt').textContent=all.length;
+  document.getElementById('rop-active-tm').textContent=activeTms+'/'+tms.length;
+  document.getElementById('rop-avg').textContent=fmt(avg);
+}
+function loadRopTms(){
+  var tms=getTMs();var all=getAllSales();
+  var el=document.getElementById('rop-tms-list');
+  if(!tms.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0">Нет ТМов</div>';return;}
+  var sorted=tms.map(function(tm){var sales=getUserSales(tm.name);var total=sales.reduce(function(a,s){return a+s.amount;},0);return{name:tm.name,sales:sales,total:total,goal:parseInt(tm.goal||'4000000')};});
+  sorted.sort(function(a,b){return b.total-a.total;});
+  el.innerHTML=sorted.map(function(tm,i){
+    var idx=li(tm.total);var pct=LEVELS[idx].pct;var prog=Math.min(100,Math.round(tm.total/tm.goal*100));
+    var salary=sal(tm.total);var toGoal=Math.max(0,tm.goal-tm.total);
+    var medal=i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':'';
+    return '<div class="card-gold" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-size:14px;font-weight:500;color:var(--text)">'+medal+tm.name+'</div><div style="font-size:12px;font-weight:600;color:var(--gold)">'+fmt(tm.total)+'</div></div><div class="grid3" style="margin-bottom:8px"><div class="metric"><div class="metric-label">Сделок</div><div class="metric-value">'+tm.sales.length+'</div></div><div class="metric"><div class="metric-label">Уровень</div><div class="metric-value">'+(idx+1)+' · '+pct+'%</div></div><div class="metric"><div class="metric-label">ЗП</div><div class="metric-value">'+fmt(salary)+'</div></div></div><div style="font-size:10px;color:var(--text3);margin-bottom:4px;display:flex;justify-content:space-between"><span>До цели</span><span>'+prog+'%</span></div><div class="progress-bar"><div class="progress-fill" style="width:'+prog+'%"></div></div><div style="font-size:10px;color:'+(toGoal>0?'var(--text3)':'var(--gold)')+';margin-top:4px">'+(toGoal>0?'Осталось до цели: '+fmt(toGoal):'Цель выполнена!')+'</div></div>';
+  }).join('');
+}
+function loadRopCoords(){
+  var coords=getCoords();var all=getAllSales();
+  var el=document.getElementById('rop-coords-list');
+  if(!coords.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0">Нет координаторов</div>';return;}
+  el.innerHTML=coords.map(function(c){
+    var mySales=all.filter(function(s){return s.coord===c.name;});
+    var myTotal=mySales.reduce(function(a,s){return a+s.amount;},0);
+    var officeTotal=all.reduce(function(a,s){return a+s.amount;},0);
+    var share=officeTotal>0?Math.round(myTotal/officeTotal*100):0;
+    var tmsInvolved=[...new Set(mySales.map(function(s){return s.tmName;}))];
+    return '<div class="card-gold" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-size:14px;font-weight:500;color:var(--text)">'+c.name+'</div><div class="badge badge-coord">Координатор</div></div><div class="grid3" style="margin-bottom:8px"><div class="metric"><div class="metric-label">Сделок</div><div class="metric-value">'+mySales.length+'</div></div><div class="metric"><div class="metric-label">Сумма</div><div class="metric-value">'+fmt(myTotal)+'</div></div><div class="metric"><div class="metric-label">Доля офиса</div><div class="metric-value">'+share+'%</div></div></div><div style="font-size:11px;color:var(--text3)">Работала с ТМами: '+(tmsInvolved.length?tmsInvolved.join(', '):'—')+'</div></div>';
+  }).join('');
+}
+function fillRopFilterUser(){
+  var sel=document.getElementById('rop-filter-user');if(!sel)return;
+  var cur=sel.value;sel.innerHTML='<option value="">Все ТМы</option>';
+  getTMs().forEach(function(u){var o=document.createElement('option');o.value=u.name;o.textContent=u.name;sel.appendChild(o);});
+  if(cur)sel.value=cur;
+}
+function renderRopSales(){
+  var filter=document.getElementById('rop-filter-user').value;
+  var all=getAllSales();if(filter)all=all.filter(function(s){return s.tmName===filter;});
+  all.sort(function(a,b){return b.id-a.id;});
+  var el=document.getElementById('rop-sales-list');
+  if(!all.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0">Нет продаж</div>';return;}
+  el.innerHTML=all.map(function(s){return '<div class="sale-card"><div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px">'+s.fio+'</div><div style="font-size:10px;color:var(--text3);margin-bottom:5px">'+s.date+' · ТМ: '+s.tmName+(s.coord?' · '+s.coord:'')+'</div><div style="font-size:11px;color:var(--text2);font-style:italic;margin-bottom:5px">'+s.abon+'</div><div class="gold-line" style="margin:4px 0"></div><div style="font-size:14px;font-weight:600;color:var(--gold2)">'+fmt(s.amount)+'</div></div>';}).join('');
+}
+function loadRopRank(){
+  var tms=getTMs();
+  var entries=tms.map(function(tm){return{name:tm.name,total:getUserSales(tm.name).reduce(function(a,s){return a+s.amount;},0)};});
+  entries.sort(function(a,b){return b.total-a.total;});
+  var clrs=['#FAC775','#B4B2A9','#C0DD97','#9FE1CB','#B5D4F4','#F4C0D1'];
+  document.getElementById('rop-rank-list').innerHTML=entries.length?entries.map(function(e,i){
+    var medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);
+    var init=e.name.split(' ').map(function(w){return w[0];}).join('').toUpperCase().slice(0,2);
+    var idx=li(e.total);
+    return '<div class="rank-item"><div style="font-size:15px;width:24px;text-align:center">'+medal+'</div><div class="avatar" style="background:'+clrs[i%clrs.length]+';color:#333">'+init+'</div><div style="flex:1"><div style="font-size:13px;color:var(--text)">'+e.name+'</div><div style="font-size:10px;color:var(--text3)">'+fmt(e.total)+' · '+LEVELS[idx].pct+'% · ЗП: '+fmt(sal(e.total))+'</div></div></div>';
+  }).join(''):'<div style="color:var(--text3);font-size:12px">Нет данных</div>';
+}
+
+
+(function(){
+  var defaults=[
+    {name:'Дарья С.',role:'tm',pin:'1999',goal:'4000000'},
+    {name:'Легенда ТМ',role:'tm',pin:'0000',goal:'4000000'},
+    {name:'Звезда Продаж',role:'tm',pin:'1111',goal:'4000000'},
+    {name:'Асель Координатор',role:'coordinator',pin:'112233'},
+    {name:'Екатерина Координатор',role:'coordinator',pin:'332211'},
+    {name:'Бинур Руководитель',role:'rop',pin:'900185'}
+  ];
+  var existing=getUsers();
+  defaults.forEach(function(d){
+    var idx=existing.findIndex(function(u){return u.name===d.name;});
+    if(idx<0){
+      existing.push(d);
+    } else {
+      // Всегда синхронизируем роль с дефолтной
+      existing[idx].role=d.role;
+      if(!existing[idx].pin)existing[idx].pin=d.pin;
+    }
+  });
+  saveUsers(existing);
+  fillLoginSel();
+})();
+</script>
+</body>
+</html>
